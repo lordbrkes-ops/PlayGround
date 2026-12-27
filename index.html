@@ -32,7 +32,17 @@ function groundAt(x,y){return platforms.find(p=>x+player.w/2>p.x&&x+player.w/2<p
 function rects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
 function update(dt){if(!started)return;dt=Math.min(dt,.032);time+=dt;const left=keys.arrowleft||keys.a||keys.left,right=keys.arrowright||keys.d||keys.right,jump=keys.arrowup||keys.w||keys[' ']||keys.up,attack=keys.j||keys.attack,spell=keys.k;
  player.vx+=(left?-1:right?1:0)*1700*dt-(player.vx*.12);if(left||right)player.face=left?-1:1;if(player.vx>310)player.vx=310;if(player.vx<-310)player.vx=-310;if(jump&&player.on){player.vy=-560;player.on=false;addParticle(player.x+15,player.y+52,'#cbb9a4',5)}
- player.vy+=1500*dt;player.x+=player.vx*dt;player.y+=player.vy*dt;player.on=false;if(player.y>760){player.hp-=25;player.x=player.checkX;player.y=500;player.vx=0;player.vy=0}for(const p of platforms){if(player.vy>=0&&player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h-p.vy*dt<=p.y+8){player.y=p.y-player.h;player.vy=0;player.on=true}}
+ const oldPlayerY=player.y;
+ player.vy+=1500*dt;player.x+=player.vx*dt;player.y+=player.vy*dt;player.on=false;
+ if(player.y>760){player.hp-=25;player.x=player.checkX;player.y=500;player.vx=0;player.vy=0}
+ for(const p of platforms){
+  const horizontal=player.x+player.w>p.x&&player.x<p.x+p.w;
+  const crossedTop=oldPlayerY+player.h<=p.y+4&&player.y+player.h>=p.y;
+  const feetInPlatform=player.y+player.h>=p.y&&oldPlayerY+player.h<=p.y+8;
+  if(horizontal&&player.vy>=0&&(crossedTop||feetInPlatform)){player.y=p.y-player.h;player.vy=0;player.on=true}
+ }
+ // Never leave a player visually embedded in platform stone.
+ for(const p of platforms){if(player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>p.y&&player.y<p.y+p.h&&oldPlayerY+player.h<=p.y+2){player.y=p.y-player.h;player.vy=0;player.on=true}}
  player.x=Math.max(20,Math.min(worldW-player.w-20,player.x));if(player.inv>0)player.inv-=dt;if(attack&&player.attack<=0){player.attack=.32;player.attackSide=1;addParticle(player.x+player.w/2+player.face*35,player.y+28,'#bfe4ff',5)}if(spell&&player.mp>=25){player.mp-=25;addParticle(player.x+15,player.y+22,'#778cff',18);for(const e of enemies)if(e.alive&&Math.abs(e.x-player.x)<220&&Math.abs(e.y-player.y)<100){e.hp-=22;if(e.hp<=0){e.alive=false;addParticle(e.x+20,e.y+20,'#88adba',18)}}if(Math.abs(boss.x-player.x)<280&&boss.active&&!boss.dead){boss.hp-=18;addParticle(boss.x+40,boss.y+30,'#778cff',12)}}
  player.mp=Math.min(player.maxmp,player.mp+10*dt);if(player.attack>0)player.attack-=dt;
  if(player.x>1650&&!boss.dead){boss.active=true;document.getElementById('bossbar').style.opacity=1}if(boss.active&&!boss.dead){boss.atk-=dt;const dx=player.x-boss.x;if(Math.abs(dx)>70)boss.vx+=(dx>0?1:-1)*500*dt;else boss.vx*=.9;boss.vx=Math.max(-125,Math.min(125,boss.vx));boss.x+=boss.vx*dt;if(boss.atk<=0&&Math.abs(dx)<150){boss.atk=1.1;addParticle(boss.x+(dx>0?85:-5),boss.y+55,'#d59a64',8)}if(Math.abs(dx)<70&&Math.abs(player.y-boss.y)<90&&boss.atk>.88&&player.inv<=0){player.hp-=12;player.inv=1;player.vx=dx>0?-280:280}};
